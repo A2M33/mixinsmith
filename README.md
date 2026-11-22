@@ -5,30 +5,40 @@
 Skills and scripts for coding agents that write Minecraft mods. The agent looks up the API of your
 project in the jars Gradle already downloaded, so it stops guessing names from an older version.
 
-![Terminal session in a Fabric 1.21.1 Yarn project. A mixin aimed at the Mojang name hurt compiles, then mcbuild.py server fails with "mixin target not found". mcsrc.py method LivingEntity#hurt answers that the Yarn name is Entity#damage, and mcsrc.py method Entity#damage prints the signature and mixin target. After the fix the server reports SERVER OK.](assets/demo.gif)
-
-An agent trained on one Minecraft version will write `damage()` where your mappings say `hurt()`, or
-call methods that don't exist in your version. `mcsrc.py` reads the named Minecraft, Fabric API and
-NeoForge jars of your project and prints the real signature along with the descriptor a mixin needs:
+A real session in a Fabric 1.21.1 Yarn project. The mixin targets the Mojang name `hurt`, compiles, and then fails when the server boots:
 
 ```
+$ python mcbuild.py compile
+COMPILE OK
+
+$ python mcbuild.py server
+FAILED
+MIXIN: mixin target not found: Critical injection failure: @Inject annotation on villagerswarm$onHurt could not find any targets matching 'hurt' in net/minecraft/entity/LivingEntity.
+MIXIN: mixin transformation failed: Mixin transformation of net.minecraft.entity.LivingEntity failed
+  -> check the target: mcsrc.py method net.minecraft.entity.LivingEntity#hurt
+
+$ python mcsrc.py method LivingEntity#hurt
+mcsrc: LivingEntity has no method 'hurt' (searched the class and its supertypes). Similar: getHurtSound, hurtByWater, playHurtSound
+In yarn mappings (this project) that name is: Entity#damage
+
 $ python mcsrc.py method Entity#damage
 public boolean damage(DamageSource source, float amount)
   mixin target: damage(Lnet/minecraft/entity/damage/DamageSource;F)Z
   full:         Lnet/minecraft/entity/Entity;damage(Lnet/minecraft/entity/damage/DamageSource;F)Z
+
+# fix: @Inject(method = "damage(Lnet/minecraft/entity/damage/DamageSource;F)Z")
+$ python mcbuild.py server
+SERVER OK: world loaded in 12s and stopped cleanly.
 ```
 
+An agent trained on one Minecraft version will write `damage()` where your mappings say `hurt()`, or
+call methods that don't exist in your version. `mcsrc.py` reads the named Minecraft, Fabric API and
+NeoForge jars of your project and prints the real signature along with the descriptor a mixin needs.
 Ask for a name from the other mappings, like a Mojang name in a Yarn project, and it tells you what
-the method is called in yours:
-
-```
-$ python mcsrc.py method LivingEntity#hurt
-mcsrc: LivingEntity has no method 'hurt' (searched the class and its supertypes). Similar: getHurtSound, hurtByWater, playHurtSound
-In yarn mappings (this project) that name is: Entity#damage
-```
+the method is called in yours.
 
 `mcbuild.py server` boots a dedicated server, so a mixin that compiles but fails at startup shows up
-before you launch the game. Both outputs above come from the run in the GIF.
+before you launch the game.
 
 It supports Fabric (1.14+, Yarn or Mojang mappings) and NeoForge (1.20.2+). The scripts need Python
 3.9 or newer and nothing outside the standard library.
@@ -74,7 +84,7 @@ python -m unittest discover -s tests
 The class-file tests compile small Java fixtures and skip themselves when no JDK is on `PATH` or in
 `JAVA_HOME`. CI runs the suite on Windows, macOS and Linux.
 
-`tools/demo/make_gif.py` renders `assets/demo.gif` from the captured outputs in `tools/demo/captures/`.
+`tools/demo/captures/` holds the raw outputs of the session at the top of this page.
 
 ## License
 
