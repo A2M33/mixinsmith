@@ -1,46 +1,37 @@
-![mixinsmith banner: two real lookups in a terminal. In a NeoForge 1.21.1 Parchment project, mcsrc.py method LivingEntity#hurt prints public boolean hurt(DamageSource source, float amount); in a Fabric 1.21.1 Yarn project, LivingEntity#damage prints the same method as damage, with its mixin target. A callout on that line says the descriptor is read from the jars Gradle already downloaded.](assets/banner.png)
-
 # mixinsmith
 
 [![test](https://img.shields.io/github/actions/workflow/status/A2M33/mixinsmith/test.yml?label=test&style=flat-square&labelColor=111a2d&color=22304b)](https://github.com/A2M33/mixinsmith/actions/workflows/test.yml)
 
-Your coding agent remembers the Minecraft API of some old version. Your mod targets a different one, so
-the agent writes `damage()` where your mappings say `hurt()`, invents methods that never existed, and you
-burn a build cycle on every guess.
+Skills and scripts for coding agents that write Minecraft mods. The agent looks up the API of your
+project in the jars Gradle already downloaded, so it stops guessing names from an older version.
 
-![A mixin aimed at the Mojang name hurt compiles, crashes the server, and mcsrc points to Entity#damage, after which the server boots](assets/demo.gif)
+![Terminal session in a Fabric 1.21.1 Yarn project. A mixin aimed at the Mojang name hurt compiles, then mcbuild.py server fails with "mixin target not found". mcsrc.py method LivingEntity#hurt answers that the Yarn name is Entity#damage, and mcsrc.py method Entity#damage prints the signature and mixin target. After the fix the server reports SERVER OK.](assets/demo.gif)
 
-mixinsmith gives the agent the API of *your* project. A small script reads the named Minecraft, Fabric
-API and NeoForge jars that Gradle already downloaded and prints real signatures, plus the exact descriptor
-a mixin needs:
+An agent trained on one Minecraft version will write `damage()` where your mappings say `hurt()`, or
+call methods that don't exist in your version. `mcsrc.py` reads the named Minecraft, Fabric API and
+NeoForge jars of your project and prints the real signature along with the descriptor a mixin needs:
 
 ```
-$ python mcsrc.py method LivingEntity#damage
+$ python mcsrc.py method Entity#damage
 public boolean damage(DamageSource source, float amount)
   mixin target: damage(Lnet/minecraft/entity/damage/DamageSource;F)Z
-  full:         Lnet/minecraft/entity/LivingEntity;damage(Lnet/minecraft/entity/damage/DamageSource;F)Z
+  full:         Lnet/minecraft/entity/Entity;damage(Lnet/minecraft/entity/damage/DamageSource;F)Z
 ```
 
-Pasted a snippet written for Mojang names into a Yarn project? `translate` maps it for you:
+Ask for a name from the other mappings, like a Mojang name in a Yarn project, and it tells you what
+the method is called in yours:
 
 ```
 $ python mcsrc.py method LivingEntity#hurt
-mcsrc: LivingEntity has no method 'hurt' (searched the class and its supertypes).
+mcsrc: LivingEntity has no method 'hurt' (searched the class and its supertypes). Similar: getHurtSound, hurtByWater, playHurtSound
 In yarn mappings (this project) that name is: Entity#damage
 ```
 
-The build loop catches what compiles but breaks at startup, like a mixin aimed at a method that does
-not exist:
+`mcbuild.py server` boots a dedicated server, so a mixin that compiles but fails at startup shows up
+before you launch the game. Both outputs above come from the run in the GIF.
 
-```
-$ python mcbuild.py server
-FAILED
-MIXIN: mixin target not found: Critical injection failure: @Inject annotation on mymod$onHurt
-       could not find any targets matching 'hurt' in net/minecraft/entity/LivingEntity.
-  -> check the target: mcsrc.py method net.minecraft.entity.LivingEntity#hurt
-```
-
-Targets Fabric (1.14+, Yarn or Mojang mappings) and NeoForge (1.20.2+). Needs Python 3.9+ and nothing else.
+It supports Fabric (1.14+, Yarn or Mojang mappings) and NeoForge (1.20.2+). The scripts need Python
+3.9 or newer and nothing outside the standard library.
 
 ## What's inside
 
@@ -66,12 +57,13 @@ Claude Code:
 Codex, Cursor and other agents: clone this repo and point your agent at `AGENTS.md`. If you copy
 `skills/` somewhere else, fix the paths in `AGENTS.md` to match.
 
-The scripts run on Windows, macOS and Linux. Where `python` is missing, use `python3`.
+The scripts run on Windows, macOS and Linux. If `python` is missing on your system, use `python3`.
 
 ## Status
 
-Early. Tested on Fabric 1.21.1 (Yarn) and NeoForge 1.21.1 (ModDevGradle with Parchment); ports checked
-between 1.20.4, 1.21.1 and 1.21.4. The benchmark harness lives in `bench/`, with no results published yet.
+Early. I tested it on Fabric 1.21.1 (Yarn) and NeoForge 1.21.1 (ModDevGradle with Parchment), and
+checked ports between 1.20.4, 1.21.1 and 1.21.4. `bench/` has a benchmark harness, but I haven't
+published any results from it yet.
 
 ## Development
 
@@ -81,6 +73,8 @@ python -m unittest discover -s tests
 
 The class-file tests compile small Java fixtures and skip themselves when no JDK is on `PATH` or in
 `JAVA_HOME`. CI runs the suite on Windows, macOS and Linux.
+
+`tools/demo/make_gif.py` renders `assets/demo.gif` from the captured outputs in `tools/demo/captures/`.
 
 ## License
 

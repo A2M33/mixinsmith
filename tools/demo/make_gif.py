@@ -1,7 +1,7 @@
 """Render assets/demo.gif from real captured outputs (captures/*.txt), in the A2M33 palette.
 
 The captures come from a Fabric 1.21.1 (Yarn) test mod with a mixin aimed at the Mojang name `hurt`.
-Fonts come from tools/banner/fonts (needs a Pillow built with WOFF2 support).
+Fonts come from tools/demo/fonts (needs a Pillow built with WOFF2 support).
 
     pip install pillow
     python tools/demo/make_gif.py
@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 CAPTURES = HERE / "captures"
 OUT = HERE.parent.parent / "assets" / "demo.gif"
 
-FONTS = HERE.parent / "banner" / "fonts"
+FONTS = HERE / "fonts"
 MONO = ImageFont.truetype(str(FONTS / "JetBrainsMono-400.woff2"), 14)
 MONO_BOLD = ImageFont.truetype(str(FONTS / "JetBrainsMono-500.woff2"), 14)
 LABEL = ImageFont.truetype(str(FONTS / "Archivo-500.woff2"), 16)
@@ -44,7 +44,7 @@ STYLE = {
     NOTE: (INK_2, False, False),
     TEXT: (INK, False, False),
     DIM: (INK_2, False, False),
-    KEY: (AMBER_INK, False, True),
+    KEY: (AMBER_INK, False, False),
     BAD: (FAULT, False, False),
     GOOD: (OK, False, False),
 }
